@@ -570,6 +570,7 @@ footer{padding:50px 0 0}
   <div class="wrap">
     <h2 id="mailh">Join Our Mailing List</h2>
     <form id="mailform">
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <label class="sr" for="mname">Name</label><input id="mname" name="name" placeholder="Name*" required autocomplete="name">
       <label class="sr" for="memail">Email</label><input id="memail" name="email" type="email" placeholder="Email*" required autocomplete="email">
       <button class="btn" type="submit">Subscribe!</button>
@@ -671,11 +672,27 @@ footer{padding:50px 0 0}
   function stop(){ clearInterval(timer); timer = null; }
   track.addEventListener('pointerdown', stop);
 
-  // Mailing list: connect to your email provider (Mailchimp, GoDaddy Email Marketing, etc.)
-  document.getElementById('mailform').addEventListener('submit', e => {
+  // Mailing list sign-ups are emailed to Kathy through the ReviewSend lead service.
+  const leadLoadedAt = Date.now();
+  document.getElementById('mailform').addEventListener('submit', async e => {
     e.preventDefault();
-    document.getElementById('mailmsg').textContent = 'Thanks! You’re on the list.';
-    e.target.reset();
+    const f = e.target, msg = document.getElementById('mailmsg'), btn = f.querySelector('button');
+    if (f._honey && f._honey.value) return;
+    btn.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const res = await fetch('https://reviewsend-leads.vercel.app/api/lead', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: f.name.value, email: f.email.value, site: 'dyslexia-victoria', subject: 'New mailing list sign-up', source: 'Mailing list form', page: location.href, _t: leadLoadedAt }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error('send failed');
+      msg.textContent = 'Thanks! You’re on the list.';
+      f.reset();
+    } catch {
+      msg.textContent = 'Sorry, that didn’t go through. Please email khope@dyslexiavictoria.ca or call (250) 655-3034.';
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 </script>
